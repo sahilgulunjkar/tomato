@@ -1,0 +1,24 @@
+import './FoodDisplay.css'
+import { StoreContext } from '../../Context/StoreContext'
+import { useContext } from 'react'
+import FoodItem from '../FoodItem/FoodItem'
+
+const FoodDisplay = ({ category }) => {
+    const { food_list } = useContext(StoreContext)
+    return (
+        <div className='food-display' id='food-display'>
+            <h2>Here are some fresh & tasty options...</h2>
+
+            <div className="food-display-list">
+                {food_list?.map((item, index) => {
+                    if (category === "All" || category === item.category) {
+                        return <FoodItem key={index} id={item._id} name={item.name} description={item.description} image={item.image} price={item.price} />
+                    }
+                    return null;
+                })}
+            </div>
+        </div>
+    )
+}
+
+export default FoodDisplay
