@@ -1,0 +1,137 @@
+.login-popup {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.25s ease-out;
+}
+
+.login-popup-container {
+    width: min(90%, 380px);
+    background-color: #ffffff;
+    color: #49557e;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 28px 30px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    font-size: 14px;
+    animation: popupScale 0.25s ease-out;
+}
+
+@keyframes popupScale {
+    from {
+        transform: scale(0.92);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.login-popup-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #262626;
+}
+
+.login-popup-title h2 {
+    font-size: 24px;
+    font-weight: 600;
+    color: #262626;
+}
+
+.login-popup-title img {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.login-popup-title img:hover {
+    transform: scale(1.15);
+}
+
+.login-popup-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.login-popup-inputs input {
+    width: 100%;
+    outline: none;
+    border: 1px solid #c9c9c9;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #333;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-popup-inputs input:focus {
+    border-color: tomato;
+    box-shadow: 0 0 0 2px rgba(255, 99, 71, 0.15);
+}
+
+.login-popup-container button {
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    color: #ffffff;
+    background-color: tomato;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.login-popup-container button:hover {
+    background-color: #e5533d;
+}
+
+.login-popup-container button:active {
+    transform: scale(0.98);
+}
+
+.login-popup-condition {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: #676767;
+}
+
+.login-popup-condition input {
+    margin-top: 3px;
+    cursor: pointer;
+    accent-color: tomato;
+}
+
+.login-popup-container p {
+    font-size: 14px;
+    color: #676767;
+}
+
+.login-popup-container p span {
+    color: tomato;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.login-popup-container p span:hover {
+    color: #e5533d;
+}
+
