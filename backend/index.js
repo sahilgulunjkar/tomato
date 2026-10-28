@@ -2,9 +2,12 @@ import express from 'express'
 import cors from 'cors'
 import { connectToMongoDB } from './config/connection.js'
 import foodRouter from './routes/foodRouter.js'
+import dotenv from 'dotenv'
+
+dotenv.config()
 
 const app = express()
-const PORT = 4000;
+const PORT = process.env.PORT || 4000;
 
 // Connect MongoDB
 connectToMongoDB()
@@ -23,6 +26,7 @@ app.get('/', (req, res) => {
 
 // Routes
 app.use('/api/food', foodRouter)
+app.use('/images', express.static('uploads'))
 
 
 app.listen(PORT, () => {
