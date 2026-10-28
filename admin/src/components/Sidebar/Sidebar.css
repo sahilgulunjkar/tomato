@@ -1,0 +1,51 @@
+.sidebar {
+    width: 18%;
+    min-height: 100vh;
+    border: 1.5px solid #a9a9a9;
+    border-top: 0;
+    background-color: #FFF;
+}
+
+.sidebar-options {
+    margin-top: 50px;
+    padding-left: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sidebar-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px;
+    border-radius: 30px;
+    color: #5c5c5c;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: 0.25s ease;
+}
+
+.sidebar-option img {
+    width: 22px;
+}
+
+.sidebar-option p {
+    font-size: 14px;
+}
+
+.sidebar-options .active {
+    background-color: #fff0ed;
+    border-color: tomato;
+}
+
+@media screen and (max-width:1000px) {
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+}
