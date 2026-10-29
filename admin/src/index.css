@@ -30,5 +30,22 @@ hr {
 
 .app-content {
   display: flex;
-  
+}
+
+.flex-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.add-btn {
+  margin-left: max(5vw, 25px);
+  margin-top: 25px;
+  padding: 12px 18px;
+  font-size: 16px;
+  background-color: white;
+  color: #282828;
+  border: 1px solid #c5c5c5;
+  border-radius: 30px;
+  cursor: pointer;
 }
