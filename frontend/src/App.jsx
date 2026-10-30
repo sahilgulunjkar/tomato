@@ -1,5 +1,4 @@
-import {Routes, Route} from 'react-router-dom'
-
+import { Routes, Route } from 'react-router-dom'
 import Navbar from "./components/Navbar/Navbar"
 import Home from './pages/Home/Home'
 import Cart from './pages/Cart/Cart'
@@ -9,14 +8,13 @@ import LoginPopup from './components/LoginPopup/LoginPopup'
 import { useState } from 'react'
 
 const App = () => {
-
-  const [login, setLogin] = useState(false)
+  const [showLogin, setShowLogin] = useState(false)
 
   return (
     <>  
-    {login ? <LoginPopup setShowLogin={setLogin} /> : <></>}
+      {showLogin ? <LoginPopup setShowLogin={setShowLogin} setLogin={setShowLogin} /> : null}
       <div className="app">
-        <Navbar setLogin={setLogin} />
+        <Navbar setShowLogin={setShowLogin} setLogin={setShowLogin} />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/cart" element={<Cart />} />

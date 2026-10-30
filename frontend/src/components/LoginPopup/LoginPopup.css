@@ -13,6 +13,15 @@
     animation: fadeIn 0.25s ease-out;
 }
 
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
 .login-popup-container {
     width: min(90%, 380px);
     background-color: #ffffff;

@@ -61,6 +61,56 @@
   right: -8px;
 }
 
+.navbar-profile {
+  position: relative;
+}
+
+.navbar-profile img {
+  cursor: pointer;
+}
+
+.nav-profile-dropdown {
+  position: absolute;
+  display: none;
+  right: 0;
+  z-index: 10;
+}
+
+.navbar-profile:hover .nav-profile-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: #fff2ef;
+  padding: 12px 25px;
+  border-radius: 4px;
+  border: 1px solid tomato;
+  outline: 2px solid white;
+  list-style: none;
+  min-width: 130px;
+}
+
+.nav-profile-dropdown li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.nav-profile-dropdown img {
+  width: 20px;
+}
+
+.nav-profile-dropdown li:hover {
+  color: tomato;
+}
+
+.nav-profile-dropdown hr {
+  border: none;
+  height: 1px;
+  background-color: #e2e2e2;
+  margin: 0;
+}
+
 @media (max-width: 1050px) {
   .navbar .logo {
     width: 140px;
