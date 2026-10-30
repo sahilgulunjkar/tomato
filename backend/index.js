@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import { connectToMongoDB } from './config/connection.js'
 import foodRouter from './routes/foodRouter.js'
+import userRouter from './routes/userRouter.js'
 import dotenv from 'dotenv'
 
 dotenv.config()
@@ -27,7 +28,7 @@ app.get('/', (req, res) => {
 // Routes
 app.use('/api/food', foodRouter)
 app.use('/images', express.static('uploads'))
-
+app.use('/api/user', userRouter)
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`)
