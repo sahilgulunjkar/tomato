@@ -1,5 +1,4 @@
 import { createContext, useEffect, useState } from "react";
-import { food_list as default_food_list } from "../assets/assets";
 import axios from "axios";
 
 export const StoreContext = createContext(null);
@@ -8,7 +7,7 @@ const StoreContextProvider = (props) => {
     const url = "http://localhost:4000";
     const [token, setToken] = useState("");
     const [cartItem, setCartItem] = useState({});
-    const [food_list, setFoodList] = useState(default_food_list);
+    const [food_list, setFoodList] = useState([]);
 
     const addToCart = (id) => {
         if (!cartItem[id]) {
@@ -37,18 +36,12 @@ const StoreContextProvider = (props) => {
 
     const fetchFoodList = async () => {
         try {
-            const response = await axios.get(url + "/api/food/list");
-            if (response.data.success && response.data.data && response.data.data.length > 0) {
-                const formattedList = response.data.data.map(item => ({
-                    ...item,
-                    image: item.image && !item.image.startsWith("http") && !item.image.startsWith("/src")
-                        ? `${url}/images/${item.image}`
-                        : item.image
-                }));
-                setFoodList(formattedList);
+            const res = await axios.get(url + '/api/food/list');
+            if (res.data.data) {
+                setFoodList(res.data.data);
             }
-        } catch (err) {
-            console.log("Error fetching food list:", err);
+        } catch (error) {
+            console.error("Error fetching food list:", error);
         }
     };
 
@@ -74,7 +67,9 @@ const StoreContextProvider = (props) => {
         getTotalCartAmount,
         url,
         token,
-        setToken
+        setToken,
+        fetchFoodList,
+        fetchFoodData: fetchFoodList
     };
 
     return (
