@@ -5,20 +5,36 @@ export const StoreContext = createContext(null);
 
 const StoreContextProvider = (props) => {
     const url = "http://localhost:4000";
+    
     const [token, setToken] = useState("");
     const [cartItem, setCartItem] = useState({});
     const [food_list, setFoodList] = useState([]);
 
-    const addToCart = (id) => {
+    const addToCart = async (id) => {
         if (!cartItem[id]) {
             setCartItem((prev) => ({ ...prev, [id]: 1 }));
         } else {
             setCartItem((prev) => ({ ...prev, [id]: prev[id] + 1 }));
         }
+
+        if (token) {
+            try {
+                await axios.post(url + '/api/cart/add', { itemId: id }, { headers: { token } });
+            } catch (error) {
+                console.error("Error adding to cart:", error);
+            }
+        }
     };
 
-    const removeFromCart = (id) => {
+    const removeFromCart = async (id) => {
         setCartItem((prev) => ({ ...prev, [id]: prev[id] - 1 }));
+        if (token) {
+            try {
+                await axios.post(url + '/api/cart/remove', { itemId: id }, { headers: { token } });
+            } catch (error) {
+                console.error("Error removing from cart:", error);
+            }
+        }
     };
 
     const getTotalCartAmount = () => {
@@ -37,11 +53,25 @@ const StoreContextProvider = (props) => {
     const fetchFoodList = async () => {
         try {
             const res = await axios.get(url + '/api/food/list');
-            if (res.data.data) {
+            if (res.data && res.data.data) {
                 setFoodList(res.data.data);
             }
         } catch (error) {
             console.error("Error fetching food list:", error);
+        }
+    };
+
+    const loadCartData = async (tokenToUse) => {
+        try {
+            const currentToken = tokenToUse || token;
+            if (currentToken) {
+                const response = await axios.post(url + '/api/cart/get', {}, { headers: { token: currentToken } });
+                if (response.data && response.data.cartData) {
+                    setCartItem(response.data.cartData);
+                }
+            }
+        } catch (error) {
+            console.error("Error loading cart data:", error);
         }
     };
 
@@ -51,6 +81,7 @@ const StoreContextProvider = (props) => {
             const savedToken = localStorage.getItem("token");
             if (savedToken && savedToken !== "undefined" && savedToken !== "null") {
                 setToken(savedToken);
+                await loadCartData(savedToken);
             }
         }
         loadData();
@@ -69,7 +100,8 @@ const StoreContextProvider = (props) => {
         token,
         setToken,
         fetchFoodList,
-        fetchFoodData: fetchFoodList
+        fetchFoodData: fetchFoodList,
+        loadCartData
     };
 
     return (

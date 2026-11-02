@@ -5,7 +5,7 @@ import { StoreContext } from '../../Context/StoreContext'
 import axios from 'axios'
 
 const LoginPopup = ({ setShowLogin, setLogin }) => {
-    const { url, setToken } = useContext(StoreContext)
+    const { url, setToken, loadCartData } = useContext(StoreContext)
 
     const [currState, setCurrState] = useState("Login")
     
@@ -45,6 +45,9 @@ const LoginPopup = ({ setShowLogin, setLogin }) => {
             if (response.data.success) {
                 setToken(response.data.token)
                 localStorage.setItem("token", response.data.token)
+                if (loadCartData) {
+                    await loadCartData(response.data.token)
+                }
                 handleClose()
             } else {
                 alert(response.data.message)
