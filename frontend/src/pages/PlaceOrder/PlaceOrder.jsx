@@ -1,46 +1,184 @@
-import { useContext } from 'react'
+import { useContext, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './PlaceOrder.css'
 import { StoreContext } from '../../Context/StoreContext'
+import axios from 'axios'
 
 const PlaceOrder = () => {
-  const { getTotalCartAmount } = useContext(StoreContext)
+  const { getTotalCartAmount, token, food_list, cartItem, url, setCartItem } = useContext(StoreContext)
   const navigate = useNavigate()
+
+  const [data, setData] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    street: "",
+    city: "",
+    state: "",
+    zipcode: "",
+    country: "",
+    phone: ""
+  })
+
+  const onChangeHandler = (event) => {
+    const name = event.target.name
+    const value = event.target.value
+    setData(prev => ({ ...prev, [name]: value }))
+  }
 
   const subtotal = getTotalCartAmount ? getTotalCartAmount() : 0
   const deliveryFee = subtotal === 0 ? 0 : 20
   const total = subtotal === 0 ? 0 : subtotal + deliveryFee
 
-  const onSubmitHandler = (e) => {
+  // Ensure Razorpay checkout script is loaded
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true)
+        return
+      }
+      const script = document.createElement("script")
+      script.src = "https://checkout.razorpay.com/v1/checkout.js"
+      script.onload = () => resolve(true)
+      script.onerror = () => resolve(false)
+      document.body.appendChild(script)
+    })
+  }
+
+  const onSubmitHandler = async (e) => {
     e.preventDefault()
-    if (subtotal === 0) {
-      alert("Your cart is empty. Please add items to your cart first.")
-      navigate('/')
+
+    if (!token) {
+      alert("Please login first to place an order.")
       return
     }
-    alert("Order placed successfully! Thank you for your purchase.")
-    navigate('/')
+
+    if (subtotal === 0) {
+      alert("Your cart is empty. Please add items to your cart first.")
+      navigate('/cart')
+      return
+    }
+
+    const isScriptLoaded = await loadRazorpayScript()
+    if (!isScriptLoaded) {
+      alert("Razorpay SDK failed to load. Please check your internet connection.")
+      return
+    }
+
+    let orderItems = []
+    food_list.forEach((item) => {
+      if (cartItem && cartItem[item._id] > 0) {
+        let itemInfo = { ...item, quantity: cartItem[item._id] }
+        orderItems.push(itemInfo)
+      }
+    })
+
+    let orderData = {
+      address: data,
+      items: orderItems,
+      amount: total,
+    }
+
+    try {
+      const response = await axios.post(url + "/api/order/place", orderData, { headers: { token } })
+
+      if (response.data.success) {
+        // If Razorpay order is returned
+        if (response.data.order && response.data.key_id) {
+          const { order, orderId, key_id } = response.data
+
+          const options = {
+            key: key_id,
+            amount: order.amount,
+            currency: order.currency || "INR",
+            name: "Tomato",
+            description: "Food Delivery Payment",
+            order_id: order.id,
+            handler: async function (razorpayResponse) {
+              try {
+                const verifyRes = await axios.post(
+                  url + "/api/order/verify",
+                  {
+                    razorpay_order_id: razorpayResponse.razorpay_order_id,
+                    razorpay_payment_id: razorpayResponse.razorpay_payment_id,
+                    razorpay_signature: razorpayResponse.razorpay_signature,
+                    orderId: orderId,
+                  },
+                  { headers: { token } }
+                )
+
+                if (verifyRes.data.success) {
+                  if (setCartItem) {
+                    setCartItem({})
+                  }
+                  navigate('/')
+                } else {
+                  alert(verifyRes.data.message || "Payment verification failed.")
+                }
+              } catch (verifyErr) {
+                console.error("Payment verification error:", verifyErr)
+                alert("Error during payment verification.")
+              }
+            },
+            prefill: {
+              name: `${data.firstName} ${data.lastName}`,
+              email: data.email,
+              contact: data.phone,
+            },
+            theme: {
+              color: "#ff6347",
+            },
+          }
+
+          const rzp = new window.Razorpay(options)
+          rzp.on("payment.failed", function (response) {
+            alert(response.error.description || "Payment failed. Please try again.")
+          })
+          rzp.open()
+        } else {
+          // Cash on Delivery / Direct fallback
+          if (setCartItem) {
+            setCartItem({})
+          }
+          alert(response.data.message || "Order placed successfully!")
+          navigate('/')
+        }
+      } else {
+        alert(response.data.message || "Error creating order.")
+      }
+    } catch (error) {
+      console.error("Order placement error:", error)
+      alert("Error placing order. Please try again.")
+    }
   }
+
+  useEffect(() => {
+    if (!token) {
+      navigate('/cart')
+    } else if (getTotalCartAmount() === 0) {
+      navigate('/cart')
+    }
+  }, [token])
 
   return (
     <form className='place-order' onSubmit={onSubmitHandler}>
       <div className="place-order-left">
         <p className='title'>Delivery Information</p>
         <div className="multi-fields">
-          <input required type="text" placeholder='First Name' />
-          <input required type="text" placeholder='Last Name' />
+          <input required name='firstName' onChange={onChangeHandler} value={data.firstName} type="text" placeholder='First Name' />
+          <input required name='lastName' onChange={onChangeHandler} value={data.lastName} type="text" placeholder='Last Name' />
         </div>
-        <input required type="email" placeholder='Email address' />
-        <input required type="text" placeholder='Street' />
+        <input required name='email' onChange={onChangeHandler} value={data.email} type="email" placeholder='Email address' />
+        <input required name='street' onChange={onChangeHandler} value={data.street} type="text" placeholder='Street' />
         <div className="multi-fields">
-          <input required type="text" placeholder='City' />
-          <input required type="text" placeholder='State' />
+          <input required name='city' onChange={onChangeHandler} value={data.city} type="text" placeholder='City' />
+          <input required name='state' onChange={onChangeHandler} value={data.state} type="text" placeholder='State' />
         </div>
         <div className="multi-fields">
-          <input required type="text" placeholder='Zip Code' />
-          <input required type="text" placeholder='Country' />
+          <input required name='zipcode' onChange={onChangeHandler} value={data.zipcode} type="text" placeholder='Zip Code' />
+          <input required name='country' onChange={onChangeHandler} value={data.country} type="text" placeholder='Country' />
         </div>
-        <input required type="tel" placeholder='Phone' />
+        <input required name='phone' onChange={onChangeHandler} value={data.phone} type="tel" placeholder='Phone' />
       </div>
 
       <div className="place-order-right">
