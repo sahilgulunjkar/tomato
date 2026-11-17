@@ -25,6 +25,17 @@ const MyOrders = () => {
         }
     }, [token])
 
+    if (!token) {
+        return (
+            <div className='my-orders'>
+                <h2>My Orders</h2>
+                <div className="container">
+                    <p className='no-orders'>Please log in to view your orders.</p>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <div className='my-orders'>
             <h2>My Orders</h2>
@@ -37,16 +48,16 @@ const MyOrders = () => {
                             <div key={index} className='my-orders-order'>
                                 <img src={assets.parcel_icon} alt="Order" />
                                 <p>
-                                    {order.items.map((item, idx) => {
-                                        if (idx === order.items.length - 1) {
+                                    {(order.items || []).map((item, idx) => {
+                                        if (idx === (order.items || []).length - 1) {
                                             return item.name + " x " + item.quantity
                                         } else {
                                             return item.name + " x " + item.quantity + ", "
                                         }
                                     })}
                                 </p>
-                                <p>₹{order.amount}.00</p>
-                                <p>Items: {order.items.length}</p>
+                                <p>₹{order.amount || 0}.00</p>
+                                <p>Items: {(order.items || []).length}</p>
                                 <p><span>&#x25cf;</span> <b>{order.status}</b></p>
                                 <button onClick={fetchOrders}>Track Order</button>
                             </div>

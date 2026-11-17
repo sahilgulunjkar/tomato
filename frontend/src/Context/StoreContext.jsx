@@ -27,7 +27,14 @@ const StoreContextProvider = (props) => {
     };
 
     const removeFromCart = async (id) => {
-        setCartItem((prev) => ({ ...prev, [id]: prev[id] - 1 }));
+        setCartItem((prev) => {
+            if (!prev[id] || prev[id] <= 1) {
+                const updated = { ...prev };
+                delete updated[id];
+                return updated;
+            }
+            return { ...prev, [id]: prev[id] - 1 };
+        });
         if (token) {
             try {
                 await axios.post(url + '/api/cart/remove', { itemId: id }, { headers: { token } });

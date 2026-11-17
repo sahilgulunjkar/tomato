@@ -8,8 +8,20 @@ const Cart = () => {
   const navigate = useNavigate();
 
   const subtotal = getTotalCartAmount ? getTotalCartAmount() : 0;
-  const deliveryFee = subtotal === 0 ? 0 : 40;
+  const deliveryFee = subtotal === 0 ? 0 : 20;
   const total = subtotal === 0 ? 0 : subtotal + deliveryFee;
+
+  if (subtotal === 0) {
+    return (
+      <div className='cart cart-empty'>
+        <div className='cart-empty-content'>
+          <h2>Your Cart is Empty</h2>
+          <p>Looks like you haven't added anything to your cart yet.</p>
+          <button onClick={() => navigate('/')}>Explore Menu</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='cart'>

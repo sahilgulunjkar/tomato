@@ -6,7 +6,7 @@ import { StoreContext } from '../../Context/StoreContext'
 
 const Navbar = ({ setLogin, setShowLogin }) => {
   const [menu, setMenu] = useState("home");
-  const { getTotalCartAmount, token, setToken } = useContext(StoreContext);
+  const { getTotalCartAmount, token, setToken, setCartItem } = useContext(StoreContext);
   const navigate = useNavigate();
 
   const handleOpenLogin = () => {
@@ -17,6 +17,7 @@ const Navbar = ({ setLogin, setShowLogin }) => {
   const logout = () => {
     localStorage.removeItem("token");
     setToken("");
+    if (setCartItem) setCartItem({});
     navigate("/");
   };
 
