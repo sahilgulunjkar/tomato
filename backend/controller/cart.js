@@ -37,9 +37,11 @@ const removeFromCart = async (req, res) => {
             return res.json({ success: false, message: "User not found" })
         }
 
-        const cartData = userData.cartData
-        if (cartData[itemId] > 0) {
+        const cartData = userData.cartData || {}
+        if (cartData[itemId] > 1) {
             cartData[itemId] -= 1
+        } else {
+            delete cartData[itemId]
         }
 
         await userModel.findByIdAndUpdate(userId, { cartData })
