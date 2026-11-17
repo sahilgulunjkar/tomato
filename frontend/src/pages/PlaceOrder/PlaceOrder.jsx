@@ -111,7 +111,7 @@ const PlaceOrder = () => {
                   if (setCartItem) {
                     setCartItem({})
                   }
-                  navigate('/')
+                  navigate('/myorders')
                 } else {
                   alert(verifyRes.data.message || "Payment verification failed.")
                 }
@@ -128,6 +128,7 @@ const PlaceOrder = () => {
             theme: {
               color: "#ff6347",
             },
+            callback_url: `${window.location.origin}/verify?orderId=${orderId}`,
           }
 
           const rzp = new window.Razorpay(options)
@@ -141,7 +142,7 @@ const PlaceOrder = () => {
             setCartItem({})
           }
           alert(response.data.message || "Order placed successfully!")
-          navigate('/')
+          navigate('/myorders')
         }
       } else {
         alert(response.data.message || "Error creating order.")
