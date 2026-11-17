@@ -55,8 +55,8 @@ const Order = ({ url }) => {
               <img src={assets.parcel_icon} alt="Parcel" />
               <div>
                 <p className='order-item-food'>
-                  {order.items.map((item, idx) => {
-                    if (idx === order.items.length - 1) {
+                  {(order.items || []).map((item, idx) => {
+                    if (idx === (order.items || []).length - 1) {
                       return item.name + ' x ' + item.quantity
                     } else {
                       return item.name + ' x ' + item.quantity + ', '
@@ -64,24 +64,22 @@ const Order = ({ url }) => {
                   })}
                 </p>
                 <p className='order-item-name'>
-                  {order.address.firstName + ' ' + order.address.lastName}
+                  {order.address ? `${order.address.firstName || ''} ${order.address.lastName || ''}`.trim() : 'Customer'}
                 </p>
                 <div className='order-item-address'>
-                  <p>{order.address.street + ','}</p>
+                  <p>{order.address?.street ? order.address.street + ',' : ''}</p>
                   <p>
-                    {order.address.city +
-                      ', ' +
-                      order.address.state +
-                      ', ' +
-                      order.address.country +
-                      ', ' +
-                      order.address.zipcode}
+                    {order.address
+                      ? [order.address.city, order.address.state, order.address.country, order.address.zipcode]
+                          .filter(Boolean)
+                          .join(', ')
+                      : 'No address provided'}
                   </p>
                 </div>
-                <p className='order-item-phone'>{order.address.phone}</p>
+                <p className='order-item-phone'>{order.address?.phone || ''}</p>
               </div>
-              <p>Items : {order.items.length}</p>
-              <p>₹{order.amount}</p>
+              <p>Items : {(order.items || []).length}</p>
+              <p>₹{order.amount || 0}</p>
               <select
                 onChange={(event) => statusHandler(event, order._id)}
                 value={order.status}
