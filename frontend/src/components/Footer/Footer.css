@@ -32,12 +32,22 @@
 .footer-content-left li,
 .footer-content-center li,
 .footer-content-right li,
+.footer-content-right a,
 .footer-left li,
 .footer-center li,
 .footer-right li {
     list-style: none;
     margin-bottom: 10px;
     cursor: pointer;
+    color: #d9d9d9;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.footer-content-center li:hover,
+.footer-content-right li:hover,
+.footer-content-right a:hover {
+    color: #ff6347;
 }
 
 .footer-content-right h2,
