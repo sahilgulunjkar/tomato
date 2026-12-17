@@ -101,5 +101,43 @@ const registerUser = async (req, res) => {
     }
 }
 
-export { loginUser, registerUser }
-export default { loginUser, registerUser }
+const adminLogin = async (req, res) => {
+    const { email, password } = req.body
+
+    try {
+        const configuredPassword = process.env.ADMIN_PASSWORD
+        const configuredEmail = process.env.ADMIN_EMAIL
+
+        if (!configuredPassword) {
+            return res.status(500).json({
+                success: false,
+                message: "Admin credentials are not configured on the server"
+            })
+        }
+
+        if (!password) {
+            return res.status(400).json({ success: false, message: "Please enter admin password" })
+        }
+
+        const emailMatches = !configuredEmail || (email && email.toLowerCase().trim() === configuredEmail.toLowerCase().trim())
+        const passwordMatches = password === configuredPassword
+
+        if (!emailMatches || !passwordMatches) {
+            return res.status(401).json({ success: false, message: "Invalid admin credentials" })
+        }
+
+        const token = JWT.sign(
+            { role: "admin", email: configuredEmail || "admin" },
+            process.env.JWT_SECRET,
+            { expiresIn: "7d" }
+        )
+
+        res.json({ success: true, token })
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({ success: false, message: "Error logging in as admin" })
+    }
+}
+
+export { loginUser, registerUser, adminLogin }
+export default { loginUser, registerUser, adminLogin }

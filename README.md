@@ -40,6 +40,8 @@
 | **Admin Dashboard** | [admin-tomato-sg.vercel.app](https://admin-tomato-sg.vercel.app/) |
 | **Backend REST API** | [backend-tomato.vercel.app](https://backend-tomato.vercel.app/) |
 
+> **Test Checkout:** Sign up or log in, apply promo code `TOMATO20` (20% off up to ₹100) or `FREEDEL` (free delivery), and use Razorpay test UPI **`success@razorpay`** during checkout.
+
 ---
 
 ## 📸 Screenshots
@@ -104,13 +106,14 @@
 
 ### Customer Storefront
 - **User Authentication**: Secure signup and login powered by JSON Web Tokens (JWT) and Bcrypt encryption.
-- **Dynamic Menu Browsing**: Instant category filtering with smooth scrolling to sections.
-- **Persistent Cart**: Database-backed cart state that stays in sync across sessions and refreshes.
+- **Dynamic Menu & Search**: Instant category filtering and live navbar dish search.
+- **Persistent Cart & Promo Codes**: Database-backed cart state with server-verified promo codes (`TOMATO20`, `FREEDEL`).
 - **Payment Processing**: Integrated Razorpay modal checkout supporting Cards, UPI, NetBanking, and simulated test payments.
 - **Order Tracking**: Dedicated `/myorders` page displaying purchased items, amounts, timestamps, and live status badges (`Food Processing`, `Out for delivery`, `Delivered`).
 
 ### Admin Dashboard
-- **Inventory Management**: Real-time listing of menu items with image previews, category tags, price display, and one-click deletion.
+- **Admin Authentication**: Protected dashboard login backed by JWT role verification (`ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+- **Inventory Management**: Real-time listing of menu items with Cloudinary image previews, category tags, price display, and one-click deletion.
 - **Item Creation**: File upload workflow via Multer disk storage for dish photos, name, description, category, and pricing.
 - **Order Control**: Centralized feed of all incoming customer orders with complete delivery address, contact details, item lists, and instant status updates.
 
@@ -158,6 +161,8 @@ Create a `.env` file in the `backend/` folder (see `backend/.env.example`):
 PORT=4000
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/food-delevery-app?retryWrites=true&w=majority
 JWT_SECRET=your_jwt_secret_key
+ADMIN_EMAIL=admin@tomato.com
+ADMIN_PASSWORD=your_admin_password
 RAZORPAY_TEST_API_KEY=rzp_test_xxxxxxxxxxxx
 RAZORPAY_TEST_SECRET_KEY=your_razorpay_secret
 CLOUDINARY_CLOUD_NAME=your_cloud_name
@@ -195,7 +200,7 @@ npm run dev
 
 All three apps (`backend`, `frontend`, and `admin`) are configured for **Vercel** free-tier deployment with **MongoDB Atlas** and **Cloudinary**:
 
-1. **Backend (`backend/`)** — Deployed as a Vercel Serverless Express app via `backend/api/index.js` and `backend/vercel.json`. Set `MONGODB_URI`, `JWT_SECRET`, `RAZORPAY_*`, `CLOUDINARY_*`, and optional `CORS_ORIGINS`.
+1. **Backend (`backend/`)** — Deployed as a Vercel Serverless Express app via `backend/api/index.js` and `backend/vercel.json`. Set `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `RAZORPAY_*`, `CLOUDINARY_*`, and optional `CORS_ORIGINS`.
 2. **Customer Frontend (`frontend/`)** — Deployed as a Vite SPA (`frontend/vercel.json`) with `VITE_BACKEND_URL` pointing to the backend URL.
 3. **Admin Dashboard (`admin/`)** — Deployed as a Vite SPA (`admin/vercel.json`) with `VITE_BACKEND_URL` pointing to the backend URL.
 
@@ -209,6 +214,8 @@ All three apps (`backend`, `frontend`, and `admin`) are configured for **Vercel*
 | `PORT` | Optional | Port for local Express server | `4000` |
 | `MONGODB_URI` | **Yes** | Full MongoDB Atlas connection string | `mongodb+srv://.../food-delevery-app` |
 | `JWT_SECRET` | **Yes** | Secret string used to sign JWT auth tokens | `random_long_secret_hash` |
+| `ADMIN_EMAIL` | Optional | Optional admin email enforced on admin sign-in | `admin@tomato.com` |
+| `ADMIN_PASSWORD` | **Yes** (Admin) | Password required for Admin dashboard sign-in | `strong_admin_password` |
 | `CORS_ORIGINS` | Optional | Comma-separated allowed frontend/admin origins | `https://app.vercel.app,https://admin.vercel.app` |
 | `RAZORPAY_TEST_API_KEY` | Optional | Razorpay public test API key | `rzp_test_xxxxxxxxxxxx` |
 | `RAZORPAY_TEST_SECRET_KEY` | Optional | Razorpay secret key | `your_secret_key` |
@@ -237,13 +244,14 @@ All routes are prefixed with `/api`. Protected routes require a JWT token in the
 | :--- | :--- | :---: | :--- | :--- |
 | `POST` | `/api/user/register` | No | Register a new user | `{ "name": "...", "email": "...", "password": "..." }` |
 | `POST` | `/api/user/login` | No | Authenticate user & receive JWT | `{ "email": "...", "password": "..." }` |
+| `POST` | `/api/user/admin` | No | Authenticate admin & receive admin JWT | `{ "email": "...", "password": "..." }` |
 
 ### Food Items
 | Method | Endpoint | Auth | Description | Request Body |
 | :--- | :--- | :---: | :--- | :--- |
 | `GET` | `/api/food/list` | No | Retrieve all food items | _None_ |
-| `POST` | `/api/food/add` | No | Add food item with photo | `FormData`: `name`, `price`, `description`, `category`, `image` |
-| `POST` / `DELETE` | `/api/food/remove` | No | Delete food item and unlink photo | `{ "id": "food_id" }` |
+| `POST` | `/api/food/add` | **Admin** | Add food item with photo | `FormData`: `name`, `price`, `description`, `category`, `image` |
+| `POST` / `DELETE` | `/api/food/remove` | **Admin** | Delete food item and unlink photo | `{ "id": "food_id" }` |
 
 ### Cart Operations
 | Method | Endpoint | Auth | Description | Request Body |
@@ -255,11 +263,11 @@ All routes are prefixed with `/api`. Protected routes require a JWT token in the
 ### Orders & Payments
 | Method | Endpoint | Auth | Description | Request Body |
 | :--- | :--- | :---: | :--- | :--- |
-| `POST` | `/api/order/place` | **Yes** | Create order & get Razorpay order ID | `{ "items": [...], "amount": 250, "address": { ... } }` |
+| `POST` | `/api/order/place` | **Yes** | Create order & get Razorpay order ID | `{ "items": [...], "address": { ... }, "promoCode": "TOMATO20" }` |
 | `POST` | `/api/order/verify` | No | Verify payment signature & update order | `{ "orderId": "...", "razorpay_order_id": "...", "razorpay_signature": "..." }` |
 | `POST` | `/api/order/userorders` | **Yes** | Get order history for current user | _None_ |
-| `GET` | `/api/order/list` | No | Admin: Get all customer orders | _None_ |
-| `POST` | `/api/order/status` | No | Admin: Update fulfillment status | `{ "orderId": "...", "status": "Out for delivery" }` |
+| `GET` | `/api/order/list` | **Admin** | Admin: Get all customer orders | _None_ |
+| `POST` | `/api/order/status` | **Admin** | Admin: Update fulfillment status | `{ "orderId": "...", "status": "Out for delivery" }` |
 
 ---
 

@@ -1,15 +1,49 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import './Cart.css'
-import { StoreContext } from "../../Context/StoreContext"
+import { StoreContext } from "../../Context/storeContext"
 import { useNavigate } from 'react-router-dom'
 
-const Cart = () => {
-  const { cartItem, food_list, removeFromCart, getTotalCartAmount, url } = useContext(StoreContext);
+const Cart = ({ setShowLogin }) => {
+  const {
+    cartItem,
+    food_list,
+    removeFromCart,
+    getOrderTotals,
+    url,
+    token,
+    promoCode,
+    applyPromoCode,
+    removePromoCode,
+  } = useContext(StoreContext);
   const navigate = useNavigate();
+  const [promoInput, setPromoInput] = useState(promoCode || "");
+  const [promoStatus, setPromoStatus] = useState(null);
 
-  const subtotal = getTotalCartAmount ? getTotalCartAmount() : 0;
-  const deliveryFee = subtotal === 0 ? 0 : 20;
-  const total = subtotal === 0 ? 0 : subtotal + deliveryFee;
+  const { subtotal, discount, deliveryFee, total } = getOrderTotals();
+
+  const handleApplyPromo = (e) => {
+    e.preventDefault();
+    const res = applyPromoCode(promoInput);
+    setPromoStatus(res);
+  };
+
+  const handleRemovePromo = () => {
+    removePromoCode();
+    setPromoInput("");
+    setPromoStatus(null);
+  };
+
+  const handleCheckout = () => {
+    if (!token) {
+      if (setShowLogin) {
+        setShowLogin(true);
+      } else {
+        alert("Please sign in first to proceed to checkout.");
+      }
+      return;
+    }
+    navigate('/place-order');
+  };
 
   if (subtotal === 0) {
     return (
@@ -64,10 +98,19 @@ const Cart = () => {
               <p>Subtotal</p>
               <p>₹{subtotal}</p>
             </div>
+            {discount > 0 ? (
+              <>
+                <hr />
+                <div className="cart-total-details cart-discount-row">
+                  <p>Promo Discount ({promoCode})</p>
+                  <p>-₹{discount}</p>
+                </div>
+              </>
+            ) : null}
             <hr />
             <div className="cart-total-details">
               <p>Delivery Fee</p>
-              <p>₹{deliveryFee}</p>
+              <p>{deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`}</p>
             </div>
             <hr />
             <div className="cart-total-details">
@@ -75,17 +118,31 @@ const Cart = () => {
               <b>₹{total}</b>
             </div>
           </div>
-          <button onClick={() => navigate('/place-order')}>Proceed to Checkout</button>
+          <button onClick={handleCheckout}>Proceed to Checkout</button>
         </div>
 
         <div className="cart-promocode">
-          <div>
-            <p>If you have a promo code, enter it here</p>
+          <form onSubmit={handleApplyPromo}>
+            <p>If you have a promo code, enter it here (try <b>TOMATO20</b> or <b>FREEDEL</b>)</p>
             <div className="cart-promocode-input">
-              <input type="text" placeholder='promo code' />
-              <button>Submit</button>
+              <input
+                type="text"
+                placeholder='promo code'
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value)}
+              />
+              {promoCode ? (
+                <button type="button" onClick={handleRemovePromo}>Remove</button>
+              ) : (
+                <button type="submit">Submit</button>
+              )}
             </div>
-          </div>
+            {promoStatus ? (
+              <p className={`cart-promo-message ${promoStatus.success ? "success" : "error"}`}>
+                {promoStatus.message}
+              </p>
+            ) : null}
+          </form>
         </div>
       </div>
     </div>

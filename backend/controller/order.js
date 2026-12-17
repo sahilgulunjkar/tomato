@@ -6,6 +6,29 @@ import crypto from "crypto";
 
 const DELIVERY_FEE = 20;
 const VALID_ORDER_STATUSES = ["Food Processing", "Out for delivery", "Delivered"];
+const PROMO_CODES = {
+    TOMATO20: { type: "percent", value: 20, maxDiscount: 100 },
+    FREEDEL: { type: "free_delivery" },
+};
+
+function calculatePromoTotals(subtotal, promoCode) {
+    const code = typeof promoCode === "string" ? promoCode.trim().toUpperCase() : "";
+    const promo = PROMO_CODES[code];
+    let discount = 0;
+    let deliveryFee = DELIVERY_FEE;
+
+    if (promo?.type === "percent") {
+        discount = Math.min(Math.round((subtotal * promo.value) / 100), promo.maxDiscount);
+    } else if (promo?.type === "free_delivery") {
+        deliveryFee = 0;
+    }
+
+    return {
+        amount: Math.max(0, subtotal - discount + deliveryFee),
+        discount,
+        deliveryFee,
+    };
+}
 
 const getRazorpayInstance = () => {
     const key = process.env.RAZORPAY_TEST_API_KEY || process.env.RAZORPAY_KEY_ID;
@@ -25,7 +48,7 @@ const getRazorpayInstance = () => {
 const placeOrder = async (req, res) => {
     try {
         const userId = req.userId || req.body?.userId;
-        const { items, address } = req.body;
+        const { items, address, promoCode } = req.body;
 
         if (!Array.isArray(items) || items.length === 0) {
             return res.status(400).json({ success: false, message: "Cart is empty" });
@@ -60,7 +83,7 @@ const placeOrder = async (req, res) => {
             });
         }
 
-        const verifiedAmount = subtotal + DELIVERY_FEE;
+        const { amount: verifiedAmount } = calculatePromoTotals(subtotal, promoCode);
 
         const newOrder = new orderModel({
             userId,

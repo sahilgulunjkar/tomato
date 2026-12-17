@@ -1,15 +1,17 @@
 import './Order.css'
 import axios from 'axios'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'react-toastify'
 import { assets } from '../../assets/assets'
 
-const Order = ({ url }) => {
+const Order = ({ url, token, onUnauthorized }) => {
   const [orders, setOrders] = useState([])
 
-  const fetchAllOrders = async () => {
+  const fetchAllOrders = useCallback(async () => {
     try {
-      const response = await axios.get(url + '/api/order/list')
+      const response = await axios.get(url + '/api/order/list', {
+        headers: { token }
+      })
       if (response.data.success) {
         setOrders(response.data.data)
       } else {
@@ -17,16 +19,22 @@ const Order = ({ url }) => {
       }
     } catch (error) {
       console.error(error)
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        toast.error('Admin session expired. Please sign in again.')
+        if (onUnauthorized) onUnauthorized()
+        return
+      }
       toast.error('Error connecting to server')
     }
-  }
+  }, [url, token, onUnauthorized])
 
   const statusHandler = async (event, orderId) => {
     try {
-      const response = await axios.post(url + '/api/order/status', {
-        orderId,
-        status: event.target.value
-      })
+      const response = await axios.post(
+        url + '/api/order/status',
+        { orderId, status: event.target.value },
+        { headers: { token } }
+      )
       if (response.data.success) {
         toast.success(response.data.message)
         await fetchAllOrders()
@@ -35,13 +43,40 @@ const Order = ({ url }) => {
       }
     } catch (error) {
       console.error(error)
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        toast.error('Admin session expired. Please sign in again.')
+        if (onUnauthorized) onUnauthorized()
+        return
+      }
       toast.error('Error updating status')
     }
   }
 
   useEffect(() => {
-    fetchAllOrders()
-  }, [])
+    let cancelled = false
+    axios.get(url + '/api/order/list', { headers: { token } })
+      .then((response) => {
+        if (cancelled) return
+        if (response.data.success) {
+          setOrders(response.data.data)
+        } else {
+          toast.error('Error fetching orders')
+        }
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.error(error)
+        if (error.response?.status === 401 || error.response?.status === 403) {
+          toast.error('Admin session expired. Please sign in again.')
+          if (onUnauthorized) onUnauthorized()
+          return
+        }
+        toast.error('Error connecting to server')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [url, token, onUnauthorized])
 
   return (
     <div className='order add'>

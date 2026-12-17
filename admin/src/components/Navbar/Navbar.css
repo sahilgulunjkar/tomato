@@ -14,6 +14,27 @@
     cursor: pointer;
 }
 
+.navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.admin-logout-btn {
+    padding: 7px 16px;
+    border: 1px solid tomato;
+    background: transparent;
+    color: tomato;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-logout-btn:hover {
+    background-color: #fff4f2;
+}
+
 .profile {
     width: 40px;
     border-radius: 50%;

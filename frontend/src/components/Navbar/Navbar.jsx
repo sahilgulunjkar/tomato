@@ -1,13 +1,15 @@
 import { useContext, useState } from 'react'
 import "./Navbar.css"
 import { assets } from '../../assets/assets'
-import { Link, useNavigate } from 'react-router-dom'
-import { StoreContext } from '../../Context/StoreContext'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { StoreContext } from '../../Context/storeContext'
 
 const Navbar = ({ setLogin, setShowLogin }) => {
   const [menu, setMenu] = useState("home");
-  const { getTotalCartAmount, token, setToken, setCartItem } = useContext(StoreContext);
+  const [showSearch, setShowSearch] = useState(false);
+  const { getTotalCartAmount, token, setToken, setCartItem, searchQuery, setSearchQuery } = useContext(StoreContext);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleOpenLogin = () => {
     if (setShowLogin) setShowLogin(true);
@@ -21,6 +23,27 @@ const Navbar = ({ setLogin, setShowLogin }) => {
     navigate("/");
   };
 
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    if (location.pathname !== "/") {
+      navigate("/");
+    }
+    setTimeout(() => {
+      const el = document.getElementById("food-display");
+      if (el && value.trim().length === 1) {
+        el.scrollIntoView({ behavior: "smooth" });
+      }
+    }, 50);
+  };
+
+  const toggleSearch = () => {
+    if (showSearch && searchQuery) {
+      setSearchQuery("");
+    }
+    setShowSearch((prev) => !prev);
+  };
+
   return (
     <div className='navbar'>
       <Link to='/'><img src={assets.logo} alt="logo" className='logo' /></Link>
@@ -32,7 +55,28 @@ const Navbar = ({ setLogin, setShowLogin }) => {
       </ul>
 
       <div className='navbar-right'>
-        <img src={assets.search_icon} alt="search icon" />
+        <div className="navbar-search-wrapper">
+          {showSearch ? (
+            <div className="navbar-search-input-box">
+              <input
+                type="text"
+                placeholder="Search dishes..."
+                value={searchQuery}
+                onChange={handleSearchChange}
+                autoFocus
+              />
+              {searchQuery ? (
+                <span className="navbar-search-clear" onClick={() => setSearchQuery("")}>×</span>
+              ) : null}
+            </div>
+          ) : null}
+          <img
+            src={assets.search_icon}
+            alt="search icon"
+            className="navbar-search-trigger"
+            onClick={toggleSearch}
+          />
+        </div>
         <div className="navbar-search-icon">
           <Link to='/cart'><img src={assets.basket_icon} alt="basket icon" /></Link>
           <div className={getTotalCartAmount() > 0 ? "dot" : ""}></div>

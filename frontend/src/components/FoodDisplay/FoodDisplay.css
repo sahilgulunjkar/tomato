@@ -2,11 +2,35 @@
     margin-top: 30px;
 }
 
+.food-display-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
 .food-display h2{
     font-weight: 600;
     font-size: 24px;
     color: #2d2d2d;
-    margin-bottom: 30px;
+    margin-bottom: 10px;
+}
+
+.food-search-reset{
+    border: 1px solid tomato;
+    background: transparent;
+    color: tomato;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.food-display-empty{
+    color: #6b7280;
+    margin-top: 24px;
+    font-size: 15px;
 }
 
 .food-display-list{

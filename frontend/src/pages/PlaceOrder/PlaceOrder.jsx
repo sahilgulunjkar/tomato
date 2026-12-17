@@ -1,11 +1,21 @@
 import { useContext, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './PlaceOrder.css'
-import { StoreContext } from '../../Context/StoreContext'
+import { StoreContext } from '../../Context/storeContext'
 import axios from 'axios'
 
-const PlaceOrder = () => {
-  const { getTotalCartAmount, token, food_list, cartItem, url, setCartItem } = useContext(StoreContext)
+const PlaceOrder = ({ setShowLogin }) => {
+  const {
+    getOrderTotals,
+    token,
+    food_list,
+    cartItem,
+    url,
+    setCartItem,
+    isDataLoaded,
+    promoCode,
+    removePromoCode,
+  } = useContext(StoreContext)
   const navigate = useNavigate()
 
   const [data, setData] = useState({
@@ -26,9 +36,7 @@ const PlaceOrder = () => {
     setData(prev => ({ ...prev, [name]: value }))
   }
 
-  const subtotal = getTotalCartAmount ? getTotalCartAmount() : 0
-  const deliveryFee = subtotal === 0 ? 0 : 20
-  const total = subtotal === 0 ? 0 : subtotal + deliveryFee
+  const { subtotal, discount, deliveryFee, total } = getOrderTotals()
 
   // Ensure Razorpay checkout script is loaded
   const loadRazorpayScript = () => {
@@ -77,6 +85,7 @@ const PlaceOrder = () => {
       address: data,
       items: orderItems,
       amount: total,
+      promoCode,
     }
 
     try {
@@ -111,6 +120,9 @@ const PlaceOrder = () => {
                   if (setCartItem) {
                     setCartItem({})
                   }
+                  if (removePromoCode) {
+                    removePromoCode()
+                  }
                   navigate('/myorders')
                 } else {
                   alert(verifyRes.data.message || "Payment verification failed.")
@@ -140,6 +152,9 @@ const PlaceOrder = () => {
           if (setCartItem) {
             setCartItem({})
           }
+          if (removePromoCode) {
+            removePromoCode()
+          }
           alert(response.data.message || "Order placed successfully!")
           navigate('/myorders')
         }
@@ -154,11 +169,12 @@ const PlaceOrder = () => {
 
   useEffect(() => {
     if (!token) {
+      if (setShowLogin) setShowLogin(true)
       navigate('/cart')
-    } else if (getTotalCartAmount() === 0) {
+    } else if (isDataLoaded && subtotal === 0) {
       navigate('/cart')
     }
-  }, [token])
+  }, [token, isDataLoaded, subtotal, navigate, setShowLogin])
 
   return (
     <form className='place-order' onSubmit={onSubmitHandler}>
@@ -189,10 +205,19 @@ const PlaceOrder = () => {
               <p>Subtotal</p>
               <p>₹{subtotal}</p>
             </div>
+            {discount > 0 ? (
+              <>
+                <hr />
+                <div className="cart-total-details">
+                  <p>Promo Discount ({promoCode})</p>
+                  <p>-₹{discount}</p>
+                </div>
+              </>
+            ) : null}
             <hr />
             <div className="cart-total-details">
               <p>Delivery Fee</p>
-              <p>₹{deliveryFee}</p>
+              <p>{deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`}</p>
             </div>
             <hr />
             <div className="cart-total-details total-row">

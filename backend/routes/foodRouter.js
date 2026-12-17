@@ -1,5 +1,6 @@
 import express from 'express'
 import { addFood, listFood, removeFood } from '../controller/food.js'
+import adminAuthMiddleware from '../middleware/adminAuth.js'
 import multer from 'multer'
 
 const foodRouter = express.Router()
@@ -16,8 +17,8 @@ const upload = multer({
 })
 
 foodRouter.get('/list', listFood)
-foodRouter.post('/add', upload.single('image'), addFood)
-foodRouter.post('/remove', removeFood)
-foodRouter.delete('/remove', removeFood)
+foodRouter.post('/add', adminAuthMiddleware, upload.single('image'), addFood)
+foodRouter.post('/remove', adminAuthMiddleware, removeFood)
+foodRouter.delete('/remove', adminAuthMiddleware, removeFood)
 
 export default foodRouter

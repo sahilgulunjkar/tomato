@@ -1,7 +1,7 @@
 import './FoodItem.css'
 import { assets } from '../../assets/assets'
 import { useContext } from 'react'
-import { StoreContext } from '../../Context/StoreContext'
+import { StoreContext } from '../../Context/storeContext'
 
 const FoodItem = ({ id, name, price, description, image }) => {
 
