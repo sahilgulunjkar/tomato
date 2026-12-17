@@ -16,12 +16,16 @@ dotenv.config()
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const uploadsDir = path.join(__dirname, 'uploads')
-fs.mkdirSync(uploadsDir, { recursive: true })
+const isVercel = Boolean(process.env.VERCEL)
+
+if (!isVercel) {
+    fs.mkdirSync(uploadsDir, { recursive: true })
+}
 
 const app = express()
 const PORT = process.env.PORT || 4000
 
-// Connect MongoDB
+// Connect MongoDB eagerly for local server; serverless requests also await it below
 connectToMongoDB().catch((err) => {
     console.error("Initial MongoDB connection failed:", err.message || err)
 })
@@ -50,7 +54,17 @@ app.get('/', (req, res) => {
     res.send("Server API working")
 })
 
-app.get('/health', (req, res) => {
+// Ensure MongoDB connection is ready before DB-backed routes (essential for serverless cold starts)
+const ensureDbConnected = async (req, res, next) => {
+    try {
+        await connectToMongoDB()
+        next()
+    } catch (err) {
+        next(err)
+    }
+}
+
+app.get('/health', ensureDbConnected, (req, res) => {
     const dbConnected = mongoose.connection.readyState === 1
     res.status(dbConnected ? 200 : 503).json({
         success: dbConnected,
@@ -59,11 +73,13 @@ app.get('/health', (req, res) => {
 })
 
 // Routes
-app.use('/api/food', foodRouter)
-app.use('/images', express.static(uploadsDir))
-app.use('/api/user', userRouter)
-app.use('/api/cart', cartRouter)
-app.use('/api/order', orderRouter)
+app.use('/api/food', ensureDbConnected, foodRouter)
+if (!isVercel) {
+    app.use('/images', express.static(uploadsDir))
+}
+app.use('/api/user', ensureDbConnected, userRouter)
+app.use('/api/cart', ensureDbConnected, cartRouter)
+app.use('/api/order', ensureDbConnected, orderRouter)
 
 // Global error handler (e.g. multer file size / type errors)
 app.use((err, req, res, next) => {
@@ -74,6 +90,10 @@ app.use((err, req, res, next) => {
     })
 })
 
-app.listen(PORT, () => {
-    console.log(`Server is running on http://localhost:${PORT}`)
-})
+if (!isVercel) {
+    app.listen(PORT, () => {
+        console.log(`Server is running on http://localhost:${PORT}`)
+    })
+}
+
+export default app
