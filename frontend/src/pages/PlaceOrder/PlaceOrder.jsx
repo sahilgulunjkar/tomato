@@ -128,7 +128,6 @@ const PlaceOrder = () => {
             theme: {
               color: "#ff6347",
             },
-            callback_url: `${window.location.origin}/verify?orderId=${orderId}`,
           }
 
           const rzp = new window.Razorpay(options)

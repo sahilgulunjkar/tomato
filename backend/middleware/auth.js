@@ -4,7 +4,7 @@ const authMiddleware = async (req, res, next) => {
     const authHeader = req.headers.token || req.headers.authorization;
 
     if (!authHeader) {
-        return res.json({ success: false, message: "Not Authorized. Login Again" });
+        return res.status(401).json({ success: false, message: "Not Authorized. Login Again" });
     }
 
     const token = authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : authHeader;
@@ -19,7 +19,7 @@ const authMiddleware = async (req, res, next) => {
         next();
     } catch (error) {
         console.log(error);
-        res.json({ success: false, message: "Invalid or expired token" });
+        res.status(401).json({ success: false, message: "Invalid or expired token" });
     }
 };
 

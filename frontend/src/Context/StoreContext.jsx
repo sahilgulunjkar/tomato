@@ -4,7 +4,7 @@ import axios from "axios";
 export const StoreContext = createContext(null);
 
 const StoreContextProvider = (props) => {
-    const url = "http://localhost:4000";
+    const url = import.meta.env.VITE_BACKEND_URL || "http://localhost:4000";
     
     const [token, setToken] = useState("");
     const [cartItem, setCartItem] = useState({});
@@ -72,12 +72,17 @@ const StoreContextProvider = (props) => {
         try {
             const currentToken = tokenToUse || token;
             if (currentToken) {
-                const response = await axios.post(url + '/api/cart/get', {}, { headers: { token: currentToken } });
+                const response = await axios.get(url + '/api/cart/get', { headers: { token: currentToken } });
                 if (response.data && response.data.cartData) {
                     setCartItem(response.data.cartData);
                 }
             }
         } catch (error) {
+            if (error.response?.status === 401) {
+                localStorage.removeItem("token");
+                setToken("");
+                setCartItem({});
+            }
             console.error("Error loading cart data:", error);
         }
     };

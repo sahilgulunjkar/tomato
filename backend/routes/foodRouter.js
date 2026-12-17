@@ -4,14 +4,16 @@ import multer from 'multer'
 
 const foodRouter = express.Router()
 
-// Disk storage using multer
-const storage = multer.diskStorage({
-    destination: 'uploads',
-    filename: (req, file, cb) => {
-        cb(null, `${Date.now()}` + file.originalname)
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        if (!file.mimetype || !file.mimetype.startsWith('image/')) {
+            return cb(new Error('Only image files are allowed'))
+        }
+        cb(null, true)
     }
 })
-const upload = multer({ storage })
 
 foodRouter.get('/list', listFood)
 foodRouter.post('/add', upload.single('image'), addFood)

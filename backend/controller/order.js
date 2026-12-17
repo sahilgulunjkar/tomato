@@ -1,7 +1,11 @@
 import orderModel from "../models/order.js";
 import userModel from "../models/user.js";
+import foodModel from "../models/food.js";
 import Razorpay from "razorpay";
 import crypto from "crypto";
+
+const DELIVERY_FEE = 20;
+const VALID_ORDER_STATUSES = ["Food Processing", "Out for delivery", "Delivered"];
 
 const getRazorpayInstance = () => {
     const key = process.env.RAZORPAY_TEST_API_KEY || process.env.RAZORPAY_KEY_ID;
@@ -20,17 +24,48 @@ const getRazorpayInstance = () => {
 // Placing user order for frontend
 const placeOrder = async (req, res) => {
     try {
-        const userId = req.body.userId || req.userId;
-        const { items, amount, address } = req.body;
+        const userId = req.userId || req.body?.userId;
+        const { items, address } = req.body;
 
-        if (!items || items.length === 0) {
-            return res.json({ success: false, message: "Cart is empty" });
+        if (!Array.isArray(items) || items.length === 0) {
+            return res.status(400).json({ success: false, message: "Cart is empty" });
         }
+
+        if (!address || typeof address !== "object") {
+            return res.status(400).json({ success: false, message: "Delivery address is required" });
+        }
+
+        // Recalculate order total from authoritative DB food prices
+        const requestedIds = items.map((item) => item._id).filter(Boolean);
+        const dbFoods = await foodModel.find({ _id: { $in: requestedIds } });
+        const foodById = new Map(dbFoods.map((food) => [String(food._id), food]));
+
+        const verifiedItems = [];
+        let subtotal = 0;
+
+        for (const item of items) {
+            const dbFood = foodById.get(String(item._id));
+            const quantity = Number(item.quantity);
+            if (!dbFood || !Number.isInteger(quantity) || quantity <= 0) {
+                return res.status(400).json({ success: false, message: "Invalid item or quantity in cart" });
+            }
+            subtotal += dbFood.price * quantity;
+            verifiedItems.push({
+                _id: dbFood._id,
+                name: dbFood.name,
+                price: dbFood.price,
+                image: dbFood.image,
+                category: dbFood.category,
+                quantity,
+            });
+        }
+
+        const verifiedAmount = subtotal + DELIVERY_FEE;
 
         const newOrder = new orderModel({
             userId,
-            items,
-            amount,
+            items: verifiedItems,
+            amount: verifiedAmount,
             address,
         });
         await newOrder.save();
@@ -41,7 +76,7 @@ const placeOrder = async (req, res) => {
 
         if (razorpayInstance && activeKey) {
             const options = {
-                amount: Math.round(amount * 100), // amount in paise
+                amount: Math.round(verifiedAmount * 100), // amount in paise
                 currency: "INR",
                 receipt: newOrder._id.toString(),
             };
@@ -64,20 +99,24 @@ const placeOrder = async (req, res) => {
         }
     } catch (error) {
         console.error("Error in placeOrder:", error);
-        res.json({ success: false, message: error.message || "Error placing order" });
+        res.status(500).json({ success: false, message: error.message || "Error placing order" });
     }
 };
 
-// Verify Razorpay order payment signature or redirect status
+// Verify Razorpay order payment signature or cancel unpaid order
 const verifyOrder = async (req, res) => {
     try {
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature, orderId, success } = req.body;
         const secret = process.env.RAZORPAY_TEST_SECRET_KEY || process.env.RAZORPAY_KEY_SECRET;
 
+        if (!orderId) {
+            return res.status(400).json({ success: false, message: "Order ID is required" });
+        }
+
         // 1. Razorpay signature verification
         if (razorpay_order_id && razorpay_payment_id && razorpay_signature) {
             if (!secret) {
-                return res.json({ success: false, message: "Razorpay secret key not configured" });
+                return res.status(500).json({ success: false, message: "Razorpay secret key not configured" });
             }
 
             const sign = razorpay_order_id + "|" + razorpay_payment_id;
@@ -90,47 +129,44 @@ const verifyOrder = async (req, res) => {
                 await orderModel.findByIdAndUpdate(orderId, { payment: true });
                 return res.json({ success: true, message: "Payment verified successfully" });
             } else {
-                await orderModel.findByIdAndDelete(orderId);
-                return res.json({ success: false, message: "Payment verification failed" });
+                await orderModel.findOneAndDelete({ _id: orderId, payment: false });
+                return res.status(400).json({ success: false, message: "Payment verification failed" });
             }
         }
 
-        // 2. Direct or redirect verification fallback
-        if (success === "true" || success === true) {
-            await orderModel.findByIdAndUpdate(orderId, { payment: true });
-            return res.json({ success: true, message: "Payment verified successfully" });
-        } else if (success === "false" || success === false) {
-            await orderModel.findByIdAndDelete(orderId);
+        // 2. Allow cancelling only unpaid orders when payment explicitly failed/cancelled
+        if (success === "false" || success === false) {
+            await orderModel.findOneAndDelete({ _id: orderId, payment: false });
             return res.json({ success: false, message: "Payment cancelled / failed" });
         }
 
-        return res.json({ success: false, message: "Missing verification parameters" });
+        return res.status(400).json({ success: false, message: "Missing Razorpay verification parameters" });
     } catch (error) {
         console.error("Error verifying order:", error);
-        res.json({ success: false, message: "Error verifying order" });
+        res.status(500).json({ success: false, message: "Error verifying order" });
     }
 };
 
 // Fetch orders of a specific user
 const userOrders = async (req, res) => {
     try {
-        const userId = req.body.userId || req.userId;
-        const orders = await orderModel.find({ userId });
+        const userId = req.userId || req.body?.userId;
+        const orders = await orderModel.find({ userId }).sort({ date: -1 });
         res.json({ success: true, data: orders });
     } catch (error) {
         console.error("Error fetching user orders:", error);
-        res.json({ success: false, message: "Error fetching user orders" });
+        res.status(500).json({ success: false, message: "Error fetching user orders" });
     }
 };
 
 // List all orders for admin panel
 const listOrders = async (req, res) => {
     try {
-        const orders = await orderModel.find({});
+        const orders = await orderModel.find({}).sort({ date: -1 });
         res.json({ success: true, data: orders });
     } catch (error) {
         console.error("Error listing orders:", error);
-        res.json({ success: false, message: "Error listing orders" });
+        res.status(500).json({ success: false, message: "Error listing orders" });
     }
 };
 
@@ -138,11 +174,19 @@ const listOrders = async (req, res) => {
 const updateStatus = async (req, res) => {
     try {
         const { orderId, status } = req.body;
-        await orderModel.findByIdAndUpdate(orderId, { status });
+        if (!orderId || !VALID_ORDER_STATUSES.includes(status)) {
+            return res.status(400).json({ success: false, message: "Valid orderId and status are required" });
+        }
+
+        const updated = await orderModel.findByIdAndUpdate(orderId, { status }, { new: true });
+        if (!updated) {
+            return res.status(404).json({ success: false, message: "Order not found" });
+        }
+
         res.json({ success: true, message: "Status updated successfully" });
     } catch (error) {
         console.error("Error updating order status:", error);
-        res.json({ success: false, message: "Error updating order status" });
+        res.status(500).json({ success: false, message: "Error updating order status" });
     }
 };
 
