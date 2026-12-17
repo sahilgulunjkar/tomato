@@ -7,26 +7,38 @@
   </p>
 
   <p>
+    <a href="#live-demo">Live Demo</a> •
     <a href="#screenshots">Screenshots</a> •
     <a href="#features">Features</a> •
     <a href="#tech-stack">Tech Stack</a> •
     <a href="#quick-start">Quick Start</a> •
+    <a href="#deployment">Deployment</a> •
     <a href="#api-reference">API Reference</a> •
-    <a href="#environment-variables">Environment Variables</a> •
-    <a href="#license">License</a>
+    <a href="#environment-variables">Environment Variables</a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 18" />
-    <img src="https://img.shields.io/badge/Node.js-v20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" />
-    <img src="https://img.shields.io/badge/Express-4.x-000000?style=flat-square&logo=express&logoColor=white" alt="Express" />
-    <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB" />
-    <img src="https://img.shields.io/badge/Vite-5.x-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
+    <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
+    <img src="https://img.shields.io/badge/Node.js-v22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js" />
+    <img src="https://img.shields.io/badge/Express-5.x-000000?style=flat-square&logo=express&logoColor=white" alt="Express 5" />
+    <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB Atlas" />
+    <img src="https://img.shields.io/badge/Cloudinary-Media-3448C5?style=flat-square&logo=cloudinary&logoColor=white" alt="Cloudinary" />
+    <img src="https://img.shields.io/badge/Vite-8.x-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 8" />
     <img src="https://img.shields.io/badge/Razorpay-Gateway-02042B?style=flat-square&logo=razorpay&logoColor=white" alt="Razorpay" />
-    <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square" alt="License" />
+    <img src="https://img.shields.io/badge/Vercel-Deployed-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel" />
   </p>
 
 </div>
+
+---
+
+## 🌐 Live Demo
+
+| App | Live URL |
+| :--- | :--- |
+| **Customer Storefront** | [frontend-tomato-sg.vercel.app](https://frontend-tomato-sg.vercel.app/) |
+| **Admin Dashboard** | [admin-tomato-sg.vercel.app](https://admin-tomato-sg.vercel.app/) |
+| **Backend REST API** | [backend-tomato.vercel.app](https://backend-tomato.vercel.app/) |
 
 ---
 
@@ -108,12 +120,12 @@
 
 | Domain | Technologies |
 | :--- | :--- |
-| **Frontend** | React 18, Vite, React Router v6, Axios, Context API |
-| **Admin Panel** | React 18, Vite, React Router v6, Axios, React Toastify |
-| **Backend** | Node.js, Express.js, Multer |
-| **Database** | MongoDB Atlas, Mongoose ODM |
-| **Security & Auth** | JWT (`jsonwebtoken`), Bcrypt.js, Validator |
-| **Payments** | Razorpay Node SDK & Checkout.js |
+| **Frontend** | React 19, Vite 8, React Router v7, Axios, Context API |
+| **Admin Panel** | React 19, Vite 8, React Router v7, Axios, React Toastify |
+| **Backend** | Node.js, Express 5, Multer |
+| **Database & Media** | MongoDB Atlas, Mongoose 9, Cloudinary |
+| **Security & Auth** | JWT (`jsonwebtoken`), Bcrypt, Validator |
+| **Payments & Hosting** | Razorpay Node SDK & Checkout.js, Vercel |
 
 ---
 
@@ -131,8 +143,8 @@
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/your-username/food-delivery-app.git
-cd food-delivery-app
+git clone https://github.com/sahilgulunjkar/tomato.git
+cd tomato
 ```
 
 ### 2. Configure Backend
@@ -141,15 +153,16 @@ cd backend
 npm install
 ```
 
-Create a `.env` file in the `backend/` folder:
+Create a `.env` file in the `backend/` folder (see `backend/.env.example`):
 ```env
 PORT=4000
-MONGODB_USERNAME=your_mongodb_username
-MONGODB_PASSWORD=your_mongodb_password
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/food-delevery-app?retryWrites=true&w=majority
 JWT_SECRET=your_jwt_secret_key
-FRONTEND_URL=http://localhost:5173
 RAZORPAY_TEST_API_KEY=rzp_test_xxxxxxxxxxxx
 RAZORPAY_TEST_SECRET_KEY=your_razorpay_secret
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
 Start the backend:
@@ -178,23 +191,46 @@ npm run dev
 
 ---
 
+## ☁️ Deployment
+
+All three apps (`backend`, `frontend`, and `admin`) are configured for **Vercel** free-tier deployment with **MongoDB Atlas** and **Cloudinary**:
+
+1. **Backend (`backend/`)** — Deployed as a Vercel Serverless Express app via `backend/api/index.js` and `backend/vercel.json`. Set `MONGODB_URI`, `JWT_SECRET`, `RAZORPAY_*`, `CLOUDINARY_*`, and optional `CORS_ORIGINS`.
+2. **Customer Frontend (`frontend/`)** — Deployed as a Vite SPA (`frontend/vercel.json`) with `VITE_BACKEND_URL` pointing to the backend URL.
+3. **Admin Dashboard (`admin/`)** — Deployed as a Vite SPA (`admin/vercel.json`) with `VITE_BACKEND_URL` pointing to the backend URL.
+
+---
+
 ## 🔐 Environment Variables
 
+### Backend (`backend/.env`)
 | Variable | Required | Description | Example |
 | :--- | :---: | :--- | :--- |
-| `PORT` | Optional | Port for the Express server | `4000` |
-| `MONGODB_USERNAME` | **Yes** | MongoDB Atlas cluster username | `dbUser` |
-| `MONGODB_PASSWORD` | **Yes** | MongoDB Atlas cluster password | `dbPassword123` |
+| `PORT` | Optional | Port for local Express server | `4000` |
+| `MONGODB_URI` | **Yes** | Full MongoDB Atlas connection string | `mongodb+srv://.../food-delevery-app` |
 | `JWT_SECRET` | **Yes** | Secret string used to sign JWT auth tokens | `random_long_secret_hash` |
-| `FRONTEND_URL` | **Yes** | Origin URL for CORS and payment callbacks | `http://localhost:5173` |
-| `RAZORPAY_TEST_API_KEY` | **Yes** | Razorpay public test API key | `rzp_test_Ty3W1lgtrnlKbe` |
-| `RAZORPAY_TEST_SECRET_KEY` | **Yes** | Razorpay secret key | `your_secret_key` |
+| `CORS_ORIGINS` | Optional | Comma-separated allowed frontend/admin origins | `https://app.vercel.app,https://admin.vercel.app` |
+| `RAZORPAY_TEST_API_KEY` | Optional | Razorpay public test API key | `rzp_test_xxxxxxxxxxxx` |
+| `RAZORPAY_TEST_SECRET_KEY` | Optional | Razorpay secret key | `your_secret_key` |
+| `CLOUDINARY_CLOUD_NAME` | **Yes** (Prod) | Cloudinary cloud name for persistent dish images | `your_cloud_name` |
+| `CLOUDINARY_API_KEY` | **Yes** (Prod) | Cloudinary API key | `123456789012345` |
+| `CLOUDINARY_API_SECRET` | **Yes** (Prod) | Cloudinary API secret | `your_cloudinary_secret` |
+
+### Frontend & Admin (`.env`)
+| Variable | Required | Description | Example |
+| :--- | :---: | :--- | :--- |
+| `VITE_BACKEND_URL` | **Yes** (Prod) | Base URL of the deployed backend API | `https://your-backend.vercel.app` |
 
 ---
 
 ## 📡 API Reference
 
 All routes are prefixed with `/api`. Protected routes require a JWT token in the `token` header or `Authorization: Bearer <token>`.
+
+### Health & Status
+| Method | Endpoint | Auth | Description | Request Body |
+| :--- | :--- | :---: | :--- | :--- |
+| `GET` | `/health` | No | Server & MongoDB connection check | _None_ |
 
 ### Authentication
 | Method | Endpoint | Auth | Description | Request Body |
@@ -232,18 +268,23 @@ All routes are prefixed with `/api`. Protected routes require a JWT token in the
 ```text
 ├── admin/                 # Admin panel (React + Vite)
 │   ├── src/pages/         # Add Item, List Items, Orders Management
+│   ├── vercel.json        # Vercel SPA rewrite rules
 │   └── vite.config.js     # Dev server pinned to port 5174
 ├── backend/               # Express.js REST API & MongoDB models
-│   ├── config/            # Database connection
+│   ├── api/               # Vercel serverless entrypoint
+│   ├── config/            # MongoDB & Cloudinary setup
 │   ├── controller/        # User, food, cart, and order business logic
 │   ├── middleware/        # JWT verification middleware
 │   ├── models/            # Mongoose schemas
 │   ├── routes/            # Express routers
-│   ├── uploads/           # Static food item uploads
-│   └── index.js           # Server entry point on port 4000
+│   ├── scripts/           # Cloudinary upload migration script
+│   ├── uploads/           # Local dev fallback for dish images
+│   ├── vercel.json        # Vercel serverless routing
+│   └── index.js           # Express app & local server entrypoint
 ├── frontend/              # Customer-facing storefront (React + Vite)
 │   ├── src/Context/       # Global StoreContext state
 │   ├── src/pages/         # Home, Cart, PlaceOrder, Verify, MyOrders
+│   ├── vercel.json        # Vercel SPA rewrite rules
 │   └── vite.config.js     # Dev server pinned to port 5173
 ├── Screenshots/           # UI previews and showcase assets
 ├── LICENSE                # MIT License
