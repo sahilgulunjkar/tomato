@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react'
 import './LoginPopup.css'
 import { assets } from '../../assets/assets'
-import { StoreContext } from '../../Context/StoreContext'
+import { StoreContext } from '../../Context/storeContext'
 import axios from 'axios'
 
 const LoginPopup = ({ setShowLogin, setLogin }) => {

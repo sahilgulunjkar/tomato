@@ -4,7 +4,7 @@ import { assets } from '../../assets/assets'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 
-const Add = ({url}) => {
+const Add = ({ url, token, onUnauthorized }) => {
     const [image, setImage] = useState(false);
     const [data, setData] = useState({
         name: "",
@@ -30,7 +30,9 @@ const Add = ({url}) => {
         formData.append("image", image);
 
         try {
-            const response = await axios.post(`${url}/api/food/add`, formData);
+            const response = await axios.post(`${url}/api/food/add`, formData, {
+                headers: { token }
+            });
             if (response.data.success) {
                 setData({
                     name: "",
@@ -45,7 +47,12 @@ const Add = ({url}) => {
             }
         } catch (error) {
             console.error(error);
-            toast.error("Failed to add product");
+            if (error.response?.status === 401 || error.response?.status === 403) {
+                toast.error("Admin session expired. Please sign in again.");
+                if (onUnauthorized) onUnauthorized();
+                return;
+            }
+            toast.error(error.response?.data?.message || "Failed to add product");
         }
     }
 

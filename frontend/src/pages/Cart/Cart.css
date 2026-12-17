@@ -138,6 +138,24 @@
     background-color: #333;
 }
 
+.cart-discount-row p {
+    color: #15803d;
+    font-weight: 500;
+}
+
+.cart-promo-message {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.cart-promo-message.success {
+    color: #15803d;
+}
+
+.cart-promo-message.error {
+    color: #dc2626;
+}
+
 @media (max-width: 750px) {
     .cart-bottom {
         flex-direction: column-reverse;
@@ -203,4 +221,3 @@
     background-color: #e5533d;
     transform: scale(1.02);
 }
-

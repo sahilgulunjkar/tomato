@@ -1,6 +1,6 @@
-import { useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import './MyOrders.css'
-import { StoreContext } from '../../Context/StoreContext'
+import { StoreContext } from '../../Context/storeContext'
 import axios from 'axios'
 import { assets } from '../../assets/assets'
 
@@ -8,7 +8,7 @@ const MyOrders = () => {
     const { url, token } = useContext(StoreContext)
     const [data, setData] = useState([])
 
-    const fetchOrders = async () => {
+    const fetchOrders = useCallback(async () => {
         try {
             const response = await axios.post(url + '/api/order/userorders', {}, { headers: { token } })
             if (response.data.success) {
@@ -17,13 +17,24 @@ const MyOrders = () => {
         } catch (error) {
             console.error("Error fetching orders:", error)
         }
-    }
-    
+    }, [url, token])
+
     useEffect(() => {
-        if (token) {
-            fetchOrders()
+        if (!token) return
+        let cancelled = false
+        axios.post(url + '/api/order/userorders', {}, { headers: { token } })
+            .then((response) => {
+                if (!cancelled && response.data.success) {
+                    setData(response.data.data)
+                }
+            })
+            .catch((error) => {
+                if (!cancelled) console.error("Error fetching orders:", error)
+            })
+        return () => {
+            cancelled = true
         }
-    }, [token])
+    }, [url, token])
 
     if (!token) {
         return (

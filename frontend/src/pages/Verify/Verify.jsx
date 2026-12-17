@@ -1,7 +1,7 @@
 import { useContext, useEffect } from 'react'
 import './Verify.css'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { StoreContext } from '../../Context/StoreContext'
+import { StoreContext } from '../../Context/storeContext'
 import axios from 'axios'
 
 const Verify = () => {
@@ -15,35 +15,39 @@ const Verify = () => {
     const { url, setCartItem } = useContext(StoreContext)
     const navigate = useNavigate()
 
-    const verifyPayment = async () => {
-        try {
-            const payload = {
-                orderId,
-                success,
-                razorpay_order_id,
-                razorpay_payment_id,
-                razorpay_signature,
-            }
-
-            const response = await axios.post(`${url}/api/order/verify`, payload)
-
-            if (response.data.success) {
-                if (setCartItem) {
-                    setCartItem({})
-                }
-                navigate("/myorders")
-            } else {
-                navigate("/")
-            }
-        } catch (error) {
-            console.error("Verification error:", error)
-            navigate("/")
-        }
-    }
-
     useEffect(() => {
+        let cancelled = false
+        const verifyPayment = async () => {
+            try {
+                const payload = {
+                    orderId,
+                    success,
+                    razorpay_order_id,
+                    razorpay_payment_id,
+                    razorpay_signature,
+                }
+
+                const response = await axios.post(`${url}/api/order/verify`, payload)
+                if (cancelled) return
+
+                if (response.data.success) {
+                    if (setCartItem) {
+                        setCartItem({})
+                    }
+                    navigate("/myorders")
+                } else {
+                    navigate("/")
+                }
+            } catch (error) {
+                console.error("Verification error:", error)
+                if (!cancelled) navigate("/")
+            }
+        }
         verifyPayment()
-    }, [])
+        return () => {
+            cancelled = true
+        }
+    }, [url, orderId, success, razorpay_order_id, razorpay_payment_id, razorpay_signature, setCartItem, navigate])
 
     return (
         <div className='verify'>

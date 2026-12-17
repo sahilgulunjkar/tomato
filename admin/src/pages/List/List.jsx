@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './List.css'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 
-const List = ({ url }) => {
+const List = ({ url, token, onUnauthorized }) => {
     const [list, setList] = useState([]);
 
-    const fetchList = async () => {
+    const fetchList = useCallback(async () => {
         try {
             const response = await axios.get(`${url}/api/food/list`);
             if (response.data.success) {
@@ -18,13 +18,13 @@ const List = ({ url }) => {
             console.error(error);
             toast.error("Error connecting to server");
         }
-    };
-
+    }, [url]);
 
     const removeFood = async (foodId) => {
         try {
             const response = await axios.delete(`${url}/api/food/remove`, {
-                data: { id: foodId }
+                data: { id: foodId },
+                headers: { token }
             });
 
             if (response.data.success) {
@@ -35,13 +35,35 @@ const List = ({ url }) => {
             }
         } catch (error) {
             console.error(error);
+            if (error.response?.status === 401 || error.response?.status === 403) {
+                toast.error("Admin session expired. Please sign in again.");
+                if (onUnauthorized) onUnauthorized();
+                return;
+            }
             toast.error("Failed to remove food item");
         }
     };
 
     useEffect(() => {
-        fetchList();
-    }, []);
+        let cancelled = false;
+        axios.get(`${url}/api/food/list`)
+            .then((response) => {
+                if (cancelled) return;
+                if (response.data.success) {
+                    setList(response.data.data);
+                } else {
+                    toast.error("Error fetching food list");
+                }
+            })
+            .catch((error) => {
+                if (cancelled) return;
+                console.error(error);
+                toast.error("Error connecting to server");
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [url]);
 
     return (
         <div className='list add flex-col'>
